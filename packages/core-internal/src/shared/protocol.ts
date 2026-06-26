@@ -42,6 +42,7 @@ import {
     ProtocolErrorCode,
     SUPPORTED_PROTOCOL_VERSIONS
 } from '../types/index';
+import { parseSchema } from '../util/schema';
 import type { StandardSchemaV1 } from '../util/standardSchema';
 import { isStandardSchema, validateStandardSchema } from '../util/standardSchema';
 import type { Transport, TransportSendOptions } from './transport';
@@ -920,7 +921,14 @@ export abstract class Protocol<ContextT extends BaseContext> {
                     `'${method}' is not a spec request method; pass schemas as the second argument to setRequestHandler().`
                 );
             }
-            stored = (request, ctx) => Promise.resolve(schemasOrHandler(schema.parse(request), ctx));
+            stored = (request, ctx) => {
+                const parsed = parseSchema(schema, request);
+                if (!parsed.success) {
+                    const errorMessage = parsed.error instanceof Error ? parsed.error.message : String(parsed.error);
+                    throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Invalid params for ${method}: ${errorMessage}`);
+                }
+                return Promise.resolve(schemasOrHandler(parsed.data, ctx));
+            };
         } else if (maybeHandler) {
             stored = async (request, ctx) => {
                 const userParams = { ...request.params };
