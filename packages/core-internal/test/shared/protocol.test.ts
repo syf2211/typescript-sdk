@@ -774,6 +774,27 @@ describe('protocol tests', () => {
         });
     });
 
+    describe('spec-method schema validation', () => {
+        test('should return InvalidParams when a spec method request fails schema validation', async () => {
+            await protocol.connect(transport);
+
+            protocol.setRequestHandler('logging/setLevel', async () => ({}));
+
+            transport.onmessage?.({
+                jsonrpc: '2.0',
+                id: 42,
+                method: 'logging/setLevel',
+                params: { level: 'not-a-level' }
+            });
+
+            await vi.waitFor(() => expect(sendSpy).toHaveBeenCalled());
+
+            const errorResponse = sendSpy.mock.calls[0]![0] as JSONRPCErrorResponse;
+            expect(errorResponse.error.code).toBe(ProtocolErrorCode.InvalidParams);
+            expect(errorResponse.error.message).toContain('Invalid params for logging/setLevel');
+        });
+    });
+
     describe('notifications/cancelled behavior', () => {
         test('should abort request handler when notifications/cancelled is received', async () => {
             await protocol.connect(transport);
