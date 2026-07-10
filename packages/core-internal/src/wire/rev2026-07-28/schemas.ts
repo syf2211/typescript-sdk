@@ -973,7 +973,7 @@ function dispatchRequest<M extends string, T extends z.core.$ZodLooseShape>(meth
 
 const callToolParamsShape = {
     name: z.string(),
-    arguments: z.record(z.string(), z.unknown()).optional(),
+    arguments: z.preprocess(val => (val === null ? undefined : val), z.record(z.string(), z.unknown()).optional()),
     // Multi-round-trip retry channel (the wire-true view models it; dispatch
     // never sees it — the protocol layer lifts it before any handler runs).
     ...retryParamsShape

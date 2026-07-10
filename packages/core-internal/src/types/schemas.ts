@@ -1436,7 +1436,7 @@ export const CallToolRequestParamsSchema = TaskAugmentedRequestParamsSchema.exte
     /**
      * Arguments to pass to the tool.
      */
-    arguments: z.record(z.string(), z.unknown()).optional()
+    arguments: z.preprocess(val => (val === null ? undefined : val), z.record(z.string(), z.unknown()).optional())
 });
 
 /**
